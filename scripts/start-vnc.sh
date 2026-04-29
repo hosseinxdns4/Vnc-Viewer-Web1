@@ -52,10 +52,39 @@ done
 
 export DISPLAY=":${DISPLAY_NUM}"
 
+# Write a fluxbox menu so the user can relaunch apps from the right-click menu
+FB_DIR="${HOME}/.fluxbox"
+mkdir -p "${FB_DIR}"
+cat > "${FB_DIR}/menu" <<'EOF'
+[begin] (Replit Desktop)
+  [exec] (Chromium) {chromium --no-sandbox --no-first-run --disable-dev-shm-usage --start-maximized}
+  [exec] (Terminal) {xterm -geometry 100x30 -title "Replit Shell" -e bash -l}
+  [separator]
+  [submenu] (Fluxbox)
+    [config] (Configure)
+    [reconfig] (Reload config)
+    [restart] (Restart fluxbox)
+  [end]
+  [exit] (Exit)
+[end]
+EOF
+
 # Launch a window manager and a terminal so the desktop isn't empty
 fluxbox >/dev/null 2>&1 &
 sleep 0.5
 xterm -geometry 100x30+50+50 -title "Replit Shell" -e bash -l >/dev/null 2>&1 &
+
+# Autostart Chromium so the user sees a browser immediately
+sleep 0.5
+chromium \
+  --no-sandbox \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-dev-shm-usage \
+  --disable-gpu \
+  --start-maximized \
+  --user-data-dir="${HOME}/.config/chromium-vnc" \
+  >/dev/null 2>&1 &
 
 echo "[vnc] ready: connect to localhost:${PORT} (password: configured via VNC_PASSWORD or 'replit')"
 
