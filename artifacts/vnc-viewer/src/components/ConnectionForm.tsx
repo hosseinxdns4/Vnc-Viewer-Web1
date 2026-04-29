@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Plug, Monitor, Bookmark } from "lucide-react";
+import { Trash2, Plug, Monitor, Bookmark, Zap } from "lucide-react";
 import {
   type SavedConnection,
   loadSavedConnections,
@@ -83,6 +83,17 @@ export function ConnectionForm({ onConnect, initialError }: Props) {
     });
   };
 
+  const handleQuickLocal = () => {
+    onConnect({
+      host: "localhost",
+      port: 5901,
+      password: "replit",
+      viewOnly: false,
+      name: "Replit desktop",
+      remember: false,
+    });
+  };
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-accent/30">
       <div className="w-full max-w-md">
@@ -104,6 +115,34 @@ export function ConnectionForm({ onConnect, initialError }: Props) {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            <Button
+              type="button"
+              variant="secondary"
+              className="mb-5 w-full justify-start gap-2 border border-primary/30 bg-accent/60 text-accent-foreground hover:bg-accent"
+              onClick={handleQuickLocal}
+            >
+              <Zap className="size-4 text-primary" />
+              <div className="flex flex-col items-start text-left">
+                <span className="text-sm font-medium leading-tight">
+                  Connect to the Replit desktop
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  localhost:5901 — built-in VNC server (password: replit)
+                </span>
+              </div>
+            </Button>
+
+            <div className="relative mb-5">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center">
+                <span className="bg-card px-2 text-xs uppercase tracking-wider text-muted-foreground">
+                  or connect to another server
+                </span>
+              </div>
+            </div>
+
             <form onSubmit={handleSubmit} className="space-y-4">
               {saved.length > 0 && (
                 <div className="space-y-2">
