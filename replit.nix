@@ -1,5 +1,9 @@
 {pkgs}: {
   deps = [
+    pkgs.brave
+    pkgs.xdotool
+    pkgs.jq
+    pkgs.firefox
     pkgs.chromium
     pkgs.wget
     pkgs.xorg.xrandr

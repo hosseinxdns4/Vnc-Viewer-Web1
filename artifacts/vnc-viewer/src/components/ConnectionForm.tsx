@@ -11,12 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Trash2, Plug, Monitor, Bookmark, Zap } from "lucide-react";
+import { Trash2, Plug, Monitor, Bookmark, Zap, Settings2 } from "lucide-react";
 import {
   type SavedConnection,
   loadSavedConnections,
   deleteConnection,
 } from "@/lib/saved-connections";
+import { DesktopProgramsDialog } from "@/components/DesktopProgramsDialog";
 
 export type ConnectParams = {
   host: string;
@@ -41,6 +42,7 @@ export function ConnectionForm({ onConnect, initialError }: Props) {
   const [remember, setRemember] = useState(false);
   const [saved, setSaved] = useState<SavedConnection[]>([]);
   const [selectedSavedId, setSelectedSavedId] = useState<string>("");
+  const [programsOpen, setProgramsOpen] = useState(false);
 
   useEffect(() => {
     setSaved(loadSavedConnections());
@@ -96,6 +98,10 @@ export function ConnectionForm({ onConnect, initialError }: Props) {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-accent/30">
+      <DesktopProgramsDialog
+        open={programsOpen}
+        onOpenChange={setProgramsOpen}
+      />
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-center gap-2">
           <div className="size-10 rounded-md bg-primary text-primary-foreground flex items-center justify-center shadow-md">
@@ -118,7 +124,7 @@ export function ConnectionForm({ onConnect, initialError }: Props) {
             <Button
               type="button"
               variant="secondary"
-              className="mb-5 w-full justify-start gap-2 border border-primary/30 bg-accent/60 text-accent-foreground hover:bg-accent"
+              className="mb-3 w-full justify-start gap-2 border border-primary/30 bg-accent/60 text-accent-foreground hover:bg-accent"
               onClick={handleQuickLocal}
             >
               <Zap className="size-4 text-primary" />
@@ -130,6 +136,17 @@ export function ConnectionForm({ onConnect, initialError }: Props) {
                   localhost:5901 — built-in VNC server (password: replit)
                 </span>
               </div>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mb-5 w-full justify-center gap-2 text-muted-foreground hover:text-foreground"
+              onClick={() => setProgramsOpen(true)}
+            >
+              <Settings2 className="size-4" />
+              Manage desktop programs &amp; autostart
             </Button>
 
             <div className="relative mb-5">

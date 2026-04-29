@@ -6,6 +6,7 @@ GEOMETRY=${VNC_GEOMETRY:-1280x800}
 DEPTH=${VNC_DEPTH:-24}
 VNC_DIR="${HOME}/.vnc"
 PASSWD_FILE="${VNC_DIR}/passwd"
+AUTOSTART_FILE="${VNC_DIR}/autostart.json"
 PASSWORD=${VNC_PASSWORD:-replit}
 
 mkdir -p "${VNC_DIR}"
@@ -14,6 +15,35 @@ if [[ ! -f "${PASSWD_FILE}" || -n "${VNC_PASSWORD:-}" ]]; then
   echo "[vnc] writing password file at ${PASSWD_FILE}"
   printf '%s\n%s\n' "${PASSWORD}" "${PASSWORD}" | vncpasswd -f > "${PASSWD_FILE}"
   chmod 600 "${PASSWD_FILE}"
+fi
+
+# Seed the autostart file with sensible defaults if it doesn't exist yet
+if [[ ! -f "${AUTOSTART_FILE}" ]]; then
+  echo "[vnc] creating default autostart file at ${AUTOSTART_FILE}"
+  cat > "${AUTOSTART_FILE}" <<'JSON'
+{
+  "programs": [
+    {
+      "id": "chromium",
+      "name": "Chromium",
+      "command": "chromium --no-sandbox --no-first-run --no-default-browser-check --disable-dev-shm-usage --disable-blink-features=AutomationControlled --user-data-dir=\"$HOME/.config/chromium-vnc\" --start-maximized",
+      "enabled": true
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "command": "firefox",
+      "enabled": false
+    },
+    {
+      "id": "brave",
+      "name": "Brave",
+      "command": "brave --no-sandbox --no-first-run --disable-dev-shm-usage --user-data-dir=\"$HOME/.config/brave-vnc\" --start-maximized",
+      "enabled": false
+    }
+  ]
+}
+JSON
 fi
 
 LOCK_FILE="/tmp/.X${DISPLAY_NUM}-lock"
@@ -57,7 +87,11 @@ FB_DIR="${HOME}/.fluxbox"
 mkdir -p "${FB_DIR}"
 cat > "${FB_DIR}/menu" <<'EOF'
 [begin] (Replit Desktop)
-  [exec] (Chromium) {chromium --no-sandbox --no-first-run --disable-dev-shm-usage --start-maximized}
+  [submenu] (Browsers)
+    [exec] (Chromium) {chromium --no-sandbox --no-first-run --disable-dev-shm-usage --disable-blink-features=AutomationControlled --user-data-dir=$HOME/.config/chromium-vnc --start-maximized}
+    [exec] (Firefox) {firefox}
+    [exec] (Brave) {brave --no-sandbox --no-first-run --disable-dev-shm-usage --user-data-dir=$HOME/.config/brave-vnc --start-maximized}
+  [end]
   [exec] (Terminal) {xterm -geometry 100x30 -title "Replit Shell" -e bash -l}
   [separator]
   [submenu] (Fluxbox)
@@ -71,20 +105,33 @@ EOF
 
 # Launch a window manager and a terminal so the desktop isn't empty
 fluxbox >/dev/null 2>&1 &
-sleep 0.5
+sleep 0.6
 xterm -geometry 100x30+50+50 -title "Replit Shell" -e bash -l >/dev/null 2>&1 &
 
-# Autostart Chromium so the user sees a browser immediately
-sleep 0.5
-chromium \
-  --no-sandbox \
-  --no-first-run \
-  --no-default-browser-check \
-  --disable-dev-shm-usage \
-  --disable-gpu \
-  --start-maximized \
-  --user-data-dir="${HOME}/.config/chromium-vnc" \
-  >/dev/null 2>&1 &
+# Read the autostart file and launch every enabled program
+launch_autostart() {
+  if ! command -v jq >/dev/null; then
+    echo "[vnc] jq not available — skipping autostart"
+    return
+  fi
+  local count
+  count=$(jq '.programs | length' "${AUTOSTART_FILE}" 2>/dev/null || echo 0)
+  for ((i = 0; i < count; i++)); do
+    local enabled name cmd
+    enabled=$(jq -r ".programs[$i].enabled" "${AUTOSTART_FILE}")
+    if [[ "${enabled}" != "true" ]]; then
+      continue
+    fi
+    name=$(jq -r ".programs[$i].name" "${AUTOSTART_FILE}")
+    cmd=$(jq -r ".programs[$i].command" "${AUTOSTART_FILE}")
+    echo "[vnc] autostart: ${name}"
+    bash -lc "${cmd}" >/dev/null 2>&1 &
+    sleep 0.4
+  done
+}
+
+sleep 0.4
+launch_autostart
 
 echo "[vnc] ready: connect to localhost:${PORT} (password: configured via VNC_PASSWORD or 'replit')"
 
